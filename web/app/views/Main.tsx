@@ -1,8 +1,5 @@
 import React, { useEffect, useState } from "react"
-import {
-    Button, Navbar, NavbarBrand, NavbarContent, NavbarItem,
-    Spinner, Tab, Tabs, addToast
-} from "@heroui/react"
+import { Button, Spinner, toast } from "@heroui/react"
 import { useAuth } from "../hooks/useAuth.js"
 import { useHosts } from "../hooks/useHosts.js"
 import { useT } from "../hooks/useT.js"
@@ -11,7 +8,7 @@ import { HostCard } from "../components/HostCard.js"
 import { GameCard } from "../components/GameCard.js"
 import { SettingsPanel } from "../components/SettingsPanel.js"
 import { AddHostModal } from "../components/AddHostModal.js"
-import { Api, App, apiGetApps, apiGetHost, FetchError } from "../api.js"
+import { Api, App, apiGetApps, apiGetHost } from "../api.js"
 
 type AppView = "hosts" | "games" | "settings"
 
@@ -72,44 +69,34 @@ export function MainView() {
 
     return (
         <div className="flex flex-col h-full">
-            <Navbar isBordered>
-                <NavbarBrand>
-                    <span className="font-bold text-inherit">Moonlight</span>
-                </NavbarBrand>
-                <NavbarContent justify="center">
-                    {appView === "games" && selectedHost && (
-                        <NavbarItem>
-                            <Button variant="light" size="sm" onPress={goBackToHosts}>
-                                ← {t.index.back}
-                            </Button>
-                            <span className="ml-2 font-semibold">{selectedHost.name}</span>
-                        </NavbarItem>
-                    )}
-                </NavbarContent>
-                <NavbarContent justify="end">
+            <nav className="border-b px-4 py-2 flex items-center gap-2">
+                <span className="font-bold flex-1">Moonlight</span>
+                {appView === "games" && selectedHost && (
+                    <div className="flex items-center gap-2">
+                        <Button variant="ghost" size="sm" onPress={goBackToHosts}>
+                            ← {t.index.back}
+                        </Button>
+                        <span className="font-semibold text-sm">{selectedHost.name}</span>
+                    </div>
+                )}
+                <div className="flex items-center gap-1 ml-auto">
                     {isAdmin && (
-                        <NavbarItem>
-                            <Button variant="light" size="sm" onPress={() => setView("admin")}>
-                                Admin
-                            </Button>
-                        </NavbarItem>
+                        <Button variant="ghost" size="sm" onPress={() => setView("admin")}>
+                            Admin
+                        </Button>
                     )}
-                    <NavbarItem>
-                        <Button
-                            variant="light"
-                            size="sm"
-                            onPress={() => setAppView(appView === "settings" ? (selectedHostId ? "games" : "hosts") : "settings")}
-                        >
-                            {appView === "settings" ? "✕" : "⚙"}
-                        </Button>
-                    </NavbarItem>
-                    <NavbarItem>
-                        <Button variant="light" size="sm" onPress={logout}>
-                            Logout
-                        </Button>
-                    </NavbarItem>
-                </NavbarContent>
-            </Navbar>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onPress={() => setAppView(appView === "settings" ? (selectedHostId ? "games" : "hosts") : "settings")}
+                    >
+                        {appView === "settings" ? "✕" : "⚙"}
+                    </Button>
+                    <Button variant="ghost" size="sm" onPress={logout}>
+                        Logout
+                    </Button>
+                </div>
+            </nav>
 
             <main className="flex-1 overflow-auto p-4">
                 {appView === "settings" && api && (
@@ -120,7 +107,7 @@ export function MainView() {
                     <>
                         <div className="flex justify-between items-center mb-4">
                             <h2 className="text-lg font-semibold">Hosts</h2>
-                            <Button size="sm" color="primary" onPress={() => setAddHostOpen(true)}>
+                            <Button size="sm" variant="primary" onPress={() => setAddHostOpen(true)}>
                                 + Add Host
                             </Button>
                         </div>
@@ -140,7 +127,7 @@ export function MainView() {
                                     />
                                 ))}
                                 {hosts.length === 0 && !hostsLoading && (
-                                    <p className="text-default-400">No hosts found. Add one above.</p>
+                                    <p className="text-gray-400">No hosts found. Add one above.</p>
                                 )}
                             </div>
                         )}
@@ -151,9 +138,9 @@ export function MainView() {
                     <>
                         <div className="flex justify-between items-center mb-4">
                             <h2 className="text-lg font-semibold">{selectedHost?.name}</h2>
-                            <Button size="sm" variant="flat" onPress={() => {
+                            <Button size="sm" variant="outline" onPress={() => {
                                 setAppsLoading(true)
-                                setAppView("games") // trigger re-fetch
+                                setAppView("games")
                             }}>
                                 {t.index.reload}
                             </Button>
@@ -173,16 +160,13 @@ export function MainView() {
                                         activeAppId={activeAppId}
                                         onReload={() => {
                                             setAppsLoading(true)
-                                            // re-trigger by toggling
                                             setAppView("hosts")
-                                            setTimeout(() => {
-                                                setAppView("games")
-                                            }, 0)
+                                            setTimeout(() => setAppView("games"), 0)
                                         }}
                                     />
                                 ))}
                                 {apps.length === 0 && !appsLoading && (
-                                    <p className="text-default-400">No apps found on this host.</p>
+                                    <p className="text-gray-400">No apps found on this host.</p>
                                 )}
                             </div>
                         )}

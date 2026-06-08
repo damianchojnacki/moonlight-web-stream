@@ -1,6 +1,6 @@
 import React from "react"
 import {
-    Button, Checkbox, Input, Select, SelectItem, Slider, Switch
+    Button, Checkbox, Input, Label, ListBox, Select, TextField
 } from "@heroui/react"
 import { useSettings, Settings } from "../hooks/useSettings.js"
 import { useT } from "../hooks/useT.js"
@@ -12,6 +12,55 @@ type Props = {
     api: Api
 }
 
+function SelectField<T extends string>({
+    label, value, onChange, children,
+}: {
+    label: string
+    value: T
+    onChange: (v: T) => void
+    children: React.ReactNode
+}) {
+    return (
+        <Select selectedKey={value} onSelectionChange={(key) => onChange(key as T)}>
+            <Label>{label}</Label>
+            <Select.Trigger className="w-full">
+                <Select.Value />
+                <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+                <ListBox>{children}</ListBox>
+            </Select.Popover>
+        </Select>
+    )
+}
+
+function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+    return (
+        <TextField
+            value={String(value)}
+            onChange={(v) => {
+                const n = parseInt(v, 10)
+                if (!isNaN(n)) onChange(n)
+            }}
+            type="number"
+        >
+            <Label>{label}</Label>
+            <Input className="w-full" />
+        </TextField>
+    )
+}
+
+function BoolField({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+    return (
+        <Checkbox isSelected={value} onChange={onChange}>
+            <Checkbox.Control>
+                <Checkbox.Indicator />
+            </Checkbox.Control>
+            <Checkbox.Content>{label}</Checkbox.Content>
+        </Checkbox>
+    )
+}
+
 export function SettingsPanel({ api }: Props) {
     const t = useT()
     const s = t.settings
@@ -19,11 +68,6 @@ export function SettingsPanel({ api }: Props) {
     const { authState } = useAuth()
     const role = authState.status === "authenticated" ? authState.api.role : null
     const isAdmin = role?.ty === "Admin"
-
-    function num(val: string) {
-        const n = parseInt(val, 10)
-        return isNaN(n) ? 0 : n
-    }
 
     async function saveRoleDefaults() {
         if (!isAdmin || !role) return
@@ -49,79 +93,47 @@ export function SettingsPanel({ api }: Props) {
             <section>
                 <h3 className="font-semibold mb-2">{s.video}</h3>
                 <div className="flex flex-col gap-3">
-                    <Input
-                        label={s.bitrate}
-                        type="number"
-                        value={String(settings.bitrate)}
-                        onValueChange={v => updateSettings({ bitrate: num(v) })}
-                    />
-                    <Input
-                        label={s.fps}
-                        type="number"
-                        value={String(settings.fps)}
-                        onValueChange={v => updateSettings({ fps: num(v) })}
-                    />
-                    <Select
+                    <NumberField label={s.bitrate} value={settings.bitrate} onChange={v => updateSettings({ bitrate: v })} />
+                    <NumberField label={s.fps} value={settings.fps} onChange={v => updateSettings({ fps: v })} />
+                    <SelectField
                         label={s.videoSize}
-                        selectedKeys={[settings.videoSize]}
-                        onSelectionChange={k => updateSettings({ videoSize: Array.from(k)[0] as Settings["videoSize"] })}
+                        value={settings.videoSize}
+                        onChange={v => updateSettings({ videoSize: v })}
                     >
                         {(["720p", "1080p", "1440p", "4k", "native", "custom"] as const).map(v => (
-                            <SelectItem key={v}>{v}</SelectItem>
+                            <ListBox.Item key={v} id={v} textValue={v}>{v}</ListBox.Item>
                         ))}
-                    </Select>
+                    </SelectField>
                     {settings.videoSize === "custom" && (
                         <div className="flex gap-2">
-                            <Input
+                            <NumberField
                                 label={s.videoWidth}
-                                type="number"
-                                value={String(settings.videoSizeCustom.width)}
-                                onValueChange={v => updateSettings({ videoSizeCustom: { ...settings.videoSizeCustom, width: num(v) } })}
+                                value={settings.videoSizeCustom.width}
+                                onChange={v => updateSettings({ videoSizeCustom: { ...settings.videoSizeCustom, width: v } })}
                             />
-                            <Input
+                            <NumberField
                                 label={s.videoHeight}
-                                type="number"
-                                value={String(settings.videoSizeCustom.height)}
-                                onValueChange={v => updateSettings({ videoSizeCustom: { ...settings.videoSizeCustom, height: num(v) } })}
+                                value={settings.videoSizeCustom.height}
+                                onChange={v => updateSettings({ videoSizeCustom: { ...settings.videoSizeCustom, height: v } })}
                             />
                         </div>
                     )}
-                    <Select
+                    <SelectField
                         label={s.videoCodec}
-                        selectedKeys={[settings.videoCodec]}
-                        onSelectionChange={k => updateSettings({ videoCodec: Array.from(k)[0] as Settings["videoCodec"] })}
+                        value={settings.videoCodec}
+                        onChange={v => updateSettings({ videoCodec: v as Settings["videoCodec"] })}
                     >
-                        <SelectItem key="h264">H264</SelectItem>
-                        <SelectItem key="h265">H265</SelectItem>
-                        <SelectItem key="av1">{s.av1Experimental}</SelectItem>
-                        <SelectItem key="auto">{s.autoExperimental}</SelectItem>
-                    </Select>
-                    <Checkbox
-                        isSelected={settings.forceVideoElementRenderer}
-                        onValueChange={v => updateSettings({ forceVideoElementRenderer: v })}
-                    >
-                        {s.forceVideoElementRenderer}
-                    </Checkbox>
-                    <Checkbox
-                        isSelected={settings.canvasRenderer}
-                        onValueChange={v => updateSettings({ canvasRenderer: v })}
-                    >
-                        {s.useCanvasRenderer}
-                    </Checkbox>
+                        <ListBox.Item id="h264" textValue="H264">H264</ListBox.Item>
+                        <ListBox.Item id="h265" textValue="H265">H265</ListBox.Item>
+                        <ListBox.Item id="av1" textValue={s.av1Experimental}>{s.av1Experimental}</ListBox.Item>
+                        <ListBox.Item id="auto" textValue={s.autoExperimental}>{s.autoExperimental}</ListBox.Item>
+                    </SelectField>
+                    <BoolField label={s.forceVideoElementRenderer} value={settings.forceVideoElementRenderer} onChange={v => updateSettings({ forceVideoElementRenderer: v })} />
+                    <BoolField label={s.useCanvasRenderer} value={settings.canvasRenderer} onChange={v => updateSettings({ canvasRenderer: v })} />
                     {settings.canvasRenderer && (
-                        <Checkbox
-                            isSelected={settings.canvasVsync}
-                            onValueChange={v => updateSettings({ canvasVsync: v })}
-                        >
-                            {s.canvasVsync}
-                        </Checkbox>
+                        <BoolField label={s.canvasVsync} value={settings.canvasVsync} onChange={v => updateSettings({ canvasVsync: v })} />
                     )}
-                    <Checkbox
-                        isSelected={settings.hdr}
-                        onValueChange={v => updateSettings({ hdr: v })}
-                    >
-                        {s.enableHdr}
-                    </Checkbox>
+                    <BoolField label={s.enableHdr} value={settings.hdr} onChange={v => updateSettings({ hdr: v })} />
                 </div>
             </section>
 
@@ -129,18 +141,8 @@ export function SettingsPanel({ api }: Props) {
             <section>
                 <h3 className="font-semibold mb-2">{s.audio}</h3>
                 <div className="flex flex-col gap-3">
-                    <Checkbox
-                        isSelected={settings.playAudioLocal}
-                        onValueChange={v => updateSettings({ playAudioLocal: v })}
-                    >
-                        {s.playAudioLocal}
-                    </Checkbox>
-                    <Input
-                        label={s.audioSampleQueueSize}
-                        type="number"
-                        value={String(settings.audioSampleQueueSize)}
-                        onValueChange={v => updateSettings({ audioSampleQueueSize: num(v) })}
-                    />
+                    <BoolField label={s.playAudioLocal} value={settings.playAudioLocal} onChange={v => updateSettings({ playAudioLocal: v })} />
+                    <NumberField label={s.audioSampleQueueSize} value={settings.audioSampleQueueSize} onChange={v => updateSettings({ audioSampleQueueSize: v })} />
                 </div>
             </section>
 
@@ -148,39 +150,29 @@ export function SettingsPanel({ api }: Props) {
             <section>
                 <h3 className="font-semibold mb-2">{s.mouse}</h3>
                 <div className="flex flex-col gap-3">
-                    <Select
-                        label={s.scrollMode}
-                        selectedKeys={[settings.mouseScrollMode]}
-                        onSelectionChange={k => updateSettings({ mouseScrollMode: Array.from(k)[0] as any })}
-                    >
-                        <SelectItem key="highres">{s.highRes}</SelectItem>
-                        <SelectItem key="normal">{s.normal}</SelectItem>
-                    </Select>
-                    <Select
-                        label={s.startupMouseMode}
-                        selectedKeys={[settings.mouseMode]}
-                        onSelectionChange={k => updateSettings({ mouseMode: Array.from(k)[0] as any })}
-                    >
-                        <SelectItem key="follow">{t.stream.follow}</SelectItem>
-                        <SelectItem key="relative">{t.stream.relative}</SelectItem>
-                        <SelectItem key="pointAndDrag">{t.stream.pointAndDrag}</SelectItem>
-                    </Select>
-                    <Select
-                        label={s.startupTouchMode}
-                        selectedKeys={[settings.touchMode]}
-                        onSelectionChange={k => updateSettings({ touchMode: Array.from(k)[0] as any })}
-                    >
-                        <SelectItem key="touch">{t.stream.touch}</SelectItem>
-                        <SelectItem key="mouseRelative">{t.stream.relative}</SelectItem>
-                        <SelectItem key="localCursor">{t.stream.localCursor}</SelectItem>
-                        <SelectItem key="pointAndDrag">{t.stream.pointAndDrag}</SelectItem>
-                    </Select>
-                    <Input
-                        label={s.localCursorSensitivity}
-                        type="number"
+                    <SelectField label={s.scrollMode} value={settings.mouseScrollMode} onChange={v => updateSettings({ mouseScrollMode: v as any })}>
+                        <ListBox.Item id="highres" textValue={s.highRes}>{s.highRes}</ListBox.Item>
+                        <ListBox.Item id="normal" textValue={s.normal}>{s.normal}</ListBox.Item>
+                    </SelectField>
+                    <SelectField label={s.startupMouseMode} value={settings.mouseMode} onChange={v => updateSettings({ mouseMode: v as any })}>
+                        <ListBox.Item id="follow" textValue={t.stream.follow}>{t.stream.follow}</ListBox.Item>
+                        <ListBox.Item id="relative" textValue={t.stream.relative}>{t.stream.relative}</ListBox.Item>
+                        <ListBox.Item id="pointAndDrag" textValue={t.stream.pointAndDrag}>{t.stream.pointAndDrag}</ListBox.Item>
+                    </SelectField>
+                    <SelectField label={s.startupTouchMode} value={settings.touchMode} onChange={v => updateSettings({ touchMode: v as any })}>
+                        <ListBox.Item id="touch" textValue={t.stream.touch}>{t.stream.touch}</ListBox.Item>
+                        <ListBox.Item id="mouseRelative" textValue={t.stream.relative}>{t.stream.relative}</ListBox.Item>
+                        <ListBox.Item id="localCursor" textValue={t.stream.localCursor}>{t.stream.localCursor}</ListBox.Item>
+                        <ListBox.Item id="pointAndDrag" textValue={t.stream.pointAndDrag}>{t.stream.pointAndDrag}</ListBox.Item>
+                    </SelectField>
+                    <TextField
                         value={String(settings.localCursorSensitivity)}
-                        onValueChange={v => updateSettings({ localCursorSensitivity: parseFloat(v) || 1 })}
-                    />
+                        onChange={v => updateSettings({ localCursorSensitivity: parseFloat(v) || 1 })}
+                        type="number"
+                    >
+                        <Label>{s.localCursorSensitivity}</Label>
+                        <Input className="w-full" />
+                    </TextField>
                 </div>
             </section>
 
@@ -188,18 +180,8 @@ export function SettingsPanel({ api }: Props) {
             <section>
                 <h3 className="font-semibold mb-2">{s.controller}</h3>
                 <div className="flex flex-col gap-2">
-                    <Checkbox
-                        isSelected={settings.controllerConfig.invertAB}
-                        onValueChange={v => updateSettings({ controllerConfig: { ...settings.controllerConfig, invertAB: v } })}
-                    >
-                        {s.invertAB}
-                    </Checkbox>
-                    <Checkbox
-                        isSelected={settings.controllerConfig.invertXY}
-                        onValueChange={v => updateSettings({ controllerConfig: { ...settings.controllerConfig, invertXY: v } })}
-                    >
-                        {s.invertXY}
-                    </Checkbox>
+                    <BoolField label={s.invertAB} value={settings.controllerConfig.invertAB} onChange={v => updateSettings({ controllerConfig: { ...settings.controllerConfig, invertAB: v } })} />
+                    <BoolField label={s.invertXY} value={settings.controllerConfig.invertXY} onChange={v => updateSettings({ controllerConfig: { ...settings.controllerConfig, invertXY: v } })} />
                 </div>
             </section>
 
@@ -207,41 +189,23 @@ export function SettingsPanel({ api }: Props) {
             <section>
                 <h3 className="font-semibold mb-2">{s.other}</h3>
                 <div className="flex flex-col gap-3">
-                    <Select
-                        label={s.language}
-                        selectedKeys={[settings.language]}
-                        onSelectionChange={k => updateSettings({ language: Array.from(k)[0] as any })}
-                    >
+                    <SelectField label={s.language} value={settings.language} onChange={v => updateSettings({ language: v as any })}>
                         {langOptions.map(l => (
-                            <SelectItem key={l.value}>{l.name}</SelectItem>
+                            <ListBox.Item key={l.value} id={l.value} textValue={l.name}>{l.name}</ListBox.Item>
                         ))}
-                    </Select>
-                    <Select
-                        label={s.dataTransport}
-                        selectedKeys={[settings.dataTransport]}
-                        onSelectionChange={k => updateSettings({ dataTransport: Array.from(k)[0] as any })}
-                    >
-                        <SelectItem key="auto">{s.auto}</SelectItem>
-                        <SelectItem key="webrtc">WebRTC</SelectItem>
-                        <SelectItem key="websocket">{s.webSocket}</SelectItem>
-                    </Select>
-                    <Checkbox
-                        isSelected={settings.enterFullscreenOnStreamStart}
-                        onValueChange={v => updateSettings({ enterFullscreenOnStreamStart: v })}
-                    >
-                        {s.enterFullscreenOnStreamStart}
-                    </Checkbox>
-                    <Checkbox
-                        isSelected={settings.toggleFullscreenWithKeybind}
-                        onValueChange={v => updateSettings({ toggleFullscreenWithKeybind: v })}
-                    >
-                        {s.toggleFullscreenWithKeybind}
-                    </Checkbox>
+                    </SelectField>
+                    <SelectField label={s.dataTransport} value={settings.dataTransport} onChange={v => updateSettings({ dataTransport: v as any })}>
+                        <ListBox.Item id="auto" textValue={s.auto}>{s.auto}</ListBox.Item>
+                        <ListBox.Item id="webrtc" textValue="WebRTC">WebRTC</ListBox.Item>
+                        <ListBox.Item id="websocket" textValue={s.webSocket}>{s.webSocket}</ListBox.Item>
+                    </SelectField>
+                    <BoolField label={s.enterFullscreenOnStreamStart} value={settings.enterFullscreenOnStreamStart} onChange={v => updateSettings({ enterFullscreenOnStreamStart: v })} />
+                    <BoolField label={s.toggleFullscreenWithKeybind} value={settings.toggleFullscreenWithKeybind} onChange={v => updateSettings({ toggleFullscreenWithKeybind: v })} />
                 </div>
             </section>
 
             {isAdmin && (
-                <Button color="primary" onPress={saveRoleDefaults}>
+                <Button variant="primary" onPress={saveRoleDefaults}>
                     {s.saveRoleDefaults}
                 </Button>
             )}

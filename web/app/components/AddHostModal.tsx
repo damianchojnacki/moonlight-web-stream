@@ -1,7 +1,5 @@
 import React, { useState } from "react"
-import {
-    Button, Input, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader
-} from "@heroui/react"
+import { Button, Input, Label, Modal, Spinner, TextField } from "@heroui/react"
 import { Api, apiPostHost, FetchError } from "../api.js"
 
 type Props = {
@@ -43,33 +41,34 @@ export function AddHostModal({ isOpen, onClose, api, onAdded }: Props) {
     }
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose}>
-            <ModalContent>
-                <form onSubmit={handleSubmit}>
-                    <ModalHeader>Add Host</ModalHeader>
-                    <ModalBody className="gap-3">
-                        <Input
-                            label="Address"
-                            placeholder="192.168.1.x or hostname"
-                            value={address}
-                            onValueChange={setAddress}
-                            autoFocus
-                        />
-                        <Input
-                            label="Port (optional)"
-                            placeholder="47989"
-                            value={port}
-                            onValueChange={setPort}
-                            type="number"
-                        />
-                        {error && <p className="text-danger text-sm">{error}</p>}
-                    </ModalBody>
-                    <ModalFooter>
-                        <Button variant="flat" onPress={onClose}>Cancel</Button>
-                        <Button type="submit" color="primary" isLoading={loading}>Add</Button>
-                    </ModalFooter>
-                </form>
-            </ModalContent>
+        <Modal isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
+            <Modal.Backdrop />
+            <Modal.Container>
+                <Modal.Dialog>
+                    <form onSubmit={handleSubmit}>
+                        <Modal.Header>
+                            <Modal.Heading>Add Host</Modal.Heading>
+                        </Modal.Header>
+                        <Modal.Body className="flex flex-col gap-3 py-4">
+                            <TextField value={address} onChange={setAddress} autoComplete="off">
+                                <Label>Address</Label>
+                                <Input placeholder="192.168.1.x or hostname" autoFocus className="w-full" />
+                            </TextField>
+                            <TextField value={port} onChange={setPort} type="number">
+                                <Label>Port (optional)</Label>
+                                <Input placeholder="47989" className="w-full" />
+                            </TextField>
+                            {error && <p className="text-red-500 text-sm">{error}</p>}
+                        </Modal.Body>
+                        <Modal.Footer className="flex gap-2 justify-end">
+                            <Button variant="ghost" onPress={onClose}>Cancel</Button>
+                            <Button type="submit" variant="primary" isDisabled={loading}>
+                                {loading ? <Spinner size="sm" /> : "Add"}
+                            </Button>
+                        </Modal.Footer>
+                    </form>
+                </Modal.Dialog>
+            </Modal.Container>
         </Modal>
     )
 }

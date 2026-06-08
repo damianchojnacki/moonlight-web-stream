@@ -1,5 +1,5 @@
 import React, { useState } from "react"
-import { Button, Input, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from "@heroui/react"
+import { Button, Input, Label, Modal, Spinner, TextField } from "@heroui/react"
 import { useAuth } from "../hooks/useAuth.js"
 
 export function LoginModal({ isOpen }: { isOpen: boolean }) {
@@ -19,34 +19,33 @@ export function LoginModal({ isOpen }: { isOpen: boolean }) {
     }
 
     return (
-        <Modal isOpen={isOpen} isDismissable={false} hideCloseButton>
-            <ModalContent>
-                <form onSubmit={handleSubmit}>
-                    <ModalHeader>Login</ModalHeader>
-                    <ModalBody className="gap-3">
-                        <Input
-                            label="Username"
-                            value={name}
-                            onValueChange={setName}
-                            autoComplete="username"
-                            autoFocus
-                        />
-                        <Input
-                            label="Password"
-                            type="password"
-                            value={password}
-                            onValueChange={setPassword}
-                            autoComplete="current-password"
-                        />
-                        {error && <p className="text-danger text-sm">{error}</p>}
-                    </ModalBody>
-                    <ModalFooter>
-                        <Button type="submit" color="primary" isLoading={loading} fullWidth>
-                            Login
-                        </Button>
-                    </ModalFooter>
-                </form>
-            </ModalContent>
+        <Modal isOpen={isOpen}>
+            <Modal.Backdrop isDismissable={false} />
+            <Modal.Container>
+                <Modal.Dialog>
+                    <form onSubmit={handleSubmit}>
+                        <Modal.Header>
+                            <Modal.Heading>Login</Modal.Heading>
+                        </Modal.Header>
+                        <Modal.Body className="flex flex-col gap-3 py-4">
+                            <TextField value={name} onChange={setName} autoComplete="username">
+                                <Label>Username</Label>
+                                <Input autoFocus className="w-full" />
+                            </TextField>
+                            <TextField value={password} onChange={setPassword} type="password" autoComplete="current-password">
+                                <Label>Password</Label>
+                                <Input className="w-full" />
+                            </TextField>
+                            {error && <p className="text-red-500 text-sm">{error}</p>}
+                        </Modal.Body>
+                        <Modal.Footer className="flex justify-end">
+                            <Button type="submit" variant="primary" isDisabled={loading} fullWidth>
+                                {loading ? <Spinner size="sm" /> : "Login"}
+                            </Button>
+                        </Modal.Footer>
+                    </form>
+                </Modal.Dialog>
+            </Modal.Container>
         </Modal>
     )
 }

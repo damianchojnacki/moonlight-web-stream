@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react"
 import {
-    Button, Card, CardBody, CardFooter, Dropdown, DropdownItem, DropdownMenu,
-    DropdownTrigger, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader, Spinner
+    Button, Card, Dropdown, Modal, Spinner
 } from "@heroui/react"
 import {
     Api, UndetailedHost, DetailedHost, FetchError,
@@ -106,11 +105,11 @@ export function HostCard({ api, host, onOpen, onReload }: Props) {
     return (
         <>
             <Card
-                isPressable={isOnline || isPaired}
-                onPress={handleClick}
-                className="w-36 relative"
+                className="w-36 relative overflow-hidden"
+                onClick={isOnline || isPaired ? handleClick : undefined}
+                style={isOnline || isPaired ? { cursor: "pointer" } : undefined}
             >
-                <CardBody className="p-0 overflow-hidden items-center justify-center bg-default-100 h-28">
+                <Card.Content className="p-0 overflow-hidden flex items-center justify-center bg-default-100 h-28">
                     <img
                         src={buildUrl("/resources/desktop_windows-48px.svg")}
                         alt={host.name}
@@ -125,83 +124,99 @@ export function HostCard({ api, host, onOpen, onReload }: Props) {
                     )}
                     {pairState === "pairing" && (
                         <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                            <Spinner size="sm" color="white" />
+                            <Spinner size="sm" />
                         </div>
                     )}
-                </CardBody>
-                <CardFooter className="py-1 px-2 justify-between items-center">
+                </Card.Content>
+                <Card.Footer className="py-1 px-2 flex justify-between items-center">
                     <span className="text-xs truncate flex-1">{host.name}</span>
                     <Dropdown>
-                        <DropdownTrigger>
-                            <Button isIconOnly size="sm" variant="light" className="min-w-0 w-6 h-6"
-                                onPress={e => e.stopPropagation?.()}>
+                        <Dropdown.Trigger>
+                            <Button
+                                isIconOnly
+                                size="sm"
+                                variant="ghost"
+                                className="min-w-0 w-6 h-6"
+                                onPress={(e) => { (e as any).stopPropagation?.() }}
+                                onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                            >
                                 ⋮
                             </Button>
-                        </DropdownTrigger>
-                        <DropdownMenu aria-label="Host actions">
-                            <DropdownItem key="details" onPress={() => setDetailOpen(true)}>
-                                {t.host.showDetails}
-                            </DropdownItem>
-                            {isOnline && isPaired ? (
-                                <DropdownItem key="open" onPress={() => onOpen(host.host_id)}>
-                                    {t.host.open}
-                                </DropdownItem>
-                            ) : null}
-                            {isOnline && !isPaired ? (
-                                <DropdownItem key="pair" onPress={startPairing}>
-                                    {t.host.pair}
-                                </DropdownItem>
-                            ) : null}
-                            {!isOnline && isPaired ? (
-                                <DropdownItem key="wakeup" onPress={handleWakeUp}>
-                                    {t.host.sendWakeUpPacket}
-                                </DropdownItem>
-                            ) : null}
-                            <DropdownItem key="makePrivate" onPress={handleMakePrivate}>
-                                {t.host.makePrivate}
-                            </DropdownItem>
-                            <DropdownItem key="makeGlobal" onPress={handleMakeGlobal}>
-                                {t.host.makeGlobal}
-                            </DropdownItem>
-                            <DropdownItem key="remove" className="text-danger" color="danger" onPress={handleDelete}>
-                                {t.host.removeHost}
-                            </DropdownItem>
-                        </DropdownMenu>
+                        </Dropdown.Trigger>
+                        <Dropdown.Popover>
+                            <Dropdown.Menu aria-label="Host actions">
+                                <Dropdown.Item id="details" onAction={() => setDetailOpen(true)}>
+                                    {t.host.showDetails}
+                                </Dropdown.Item>
+                                {isOnline && isPaired ? (
+                                    <Dropdown.Item id="open" onAction={() => onOpen(host.host_id)}>
+                                        {t.host.open}
+                                    </Dropdown.Item>
+                                ) : null}
+                                {isOnline && !isPaired ? (
+                                    <Dropdown.Item id="pair" onAction={startPairing}>
+                                        {t.host.pair}
+                                    </Dropdown.Item>
+                                ) : null}
+                                {!isOnline && isPaired ? (
+                                    <Dropdown.Item id="wakeup" onAction={handleWakeUp}>
+                                        {t.host.sendWakeUpPacket}
+                                    </Dropdown.Item>
+                                ) : null}
+                                <Dropdown.Item id="makePrivate" onAction={handleMakePrivate}>
+                                    {t.host.makePrivate}
+                                </Dropdown.Item>
+                                <Dropdown.Item id="makeGlobal" onAction={handleMakeGlobal}>
+                                    {t.host.makeGlobal}
+                                </Dropdown.Item>
+                                <Dropdown.Item id="remove" variant="danger" onAction={handleDelete}>
+                                    {t.host.removeHost}
+                                </Dropdown.Item>
+                            </Dropdown.Menu>
+                        </Dropdown.Popover>
                     </Dropdown>
-                </CardFooter>
+                </Card.Footer>
             </Card>
 
             {/* Pairing pin modal */}
-            <Modal isOpen={pairState === "pairModalOpen"} isDismissable={false} hideCloseButton>
-                <ModalContent>
-                    <ModalHeader>Pairing</ModalHeader>
-                    <ModalBody>
-                        <p>{t.host.pairPrompt(host.name, pin)}</p>
-                    </ModalBody>
-                    <ModalFooter>
-                        <Spinner size="sm" />
-                        <span className="text-sm">Waiting for confirmation…</span>
-                    </ModalFooter>
-                </ModalContent>
+            <Modal isOpen={pairState === "pairModalOpen"}>
+                <Modal.Backdrop isDismissable={false} />
+                <Modal.Container>
+                    <Modal.Dialog>
+                        <Modal.Header>
+                            <Modal.Heading>Pairing</Modal.Heading>
+                        </Modal.Header>
+                        <Modal.Body className="py-4">
+                            <p>{t.host.pairPrompt(host.name, pin)}</p>
+                        </Modal.Body>
+                        <Modal.Footer className="flex items-center gap-2">
+                            <Spinner size="sm" />
+                            <span className="text-sm">Waiting for confirmation…</span>
+                        </Modal.Footer>
+                    </Modal.Dialog>
+                </Modal.Container>
             </Modal>
 
             {/* Details modal */}
-            {detail && (
-                <Modal isOpen={detailOpen} onClose={() => setDetailOpen(false)}>
-                    <ModalContent>
-                        <ModalHeader>Host Details</ModalHeader>
-                        <ModalBody>
-                            <pre className="text-xs whitespace-pre-wrap">{t.host.details(detail)}</pre>
-                        </ModalBody>
-                        <ModalFooter>
+            <Modal isOpen={detailOpen} onOpenChange={(open) => !open && setDetailOpen(false)}>
+                <Modal.Backdrop />
+                <Modal.Container>
+                    <Modal.Dialog>
+                        <Modal.Header>
+                            <Modal.Heading>Host Details</Modal.Heading>
+                        </Modal.Header>
+                        <Modal.Body className="py-4">
+                            {detail && <pre className="text-xs whitespace-pre-wrap">{t.host.details(detail)}</pre>}
+                        </Modal.Body>
+                        <Modal.Footer className="flex justify-end">
                             <Button onPress={() => setDetailOpen(false)}>Close</Button>
-                        </ModalFooter>
-                    </ModalContent>
-                </Modal>
-            )}
+                        </Modal.Footer>
+                    </Modal.Dialog>
+                </Modal.Container>
+            </Modal>
 
             {pairMessage && (
-                <p className="text-danger text-xs mt-1">{pairMessage}</p>
+                <p className="text-red-500 text-xs mt-1">{pairMessage}</p>
             )}
         </>
     )

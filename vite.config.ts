@@ -1,6 +1,6 @@
 import { defineConfig, Plugin } from "vite"
 import react from "@vitejs/plugin-react"
-import path from "path"
+import tailwindcss from "@tailwindcss/vite"
 
 // Plugin: intercept runtime assets that are served by the backend, not bundled.
 // This covers both the main build and Web Worker sub-builds.
@@ -29,7 +29,7 @@ function runtimeExternalPlugin(): Plugin {
 
 export default defineConfig({
     root: "web",
-    plugins: [runtimeExternalPlugin(), react()],
+    plugins: [runtimeExternalPlugin(), tailwindcss(), react()],
     publicDir: "public",
     build: {
         outDir: "../dist",
