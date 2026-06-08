@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+/* Stream view: fill the entire screen */
+.stream-container {
+    position: fixed;
+    inset: 0;
+    background: #000;
+}
+
+/* App image loading transition */
+.app-image-loaded {
+    opacity: 1;
+    transition: opacity 0.3s ease;
+}

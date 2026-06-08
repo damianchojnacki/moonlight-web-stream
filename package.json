@@ -15,17 +15,33 @@
     }
   },
   "scripts": {
-    "dev": "npm run generate-bindings && npm-watch build-light",
-    "build": "npm run generate-bindings && npm run build-light",
-    "build-light": "tsc && npm run copy-static",
+    "dev": "vite",
+    "build": "npm run generate-bindings && vite build",
+    "build:release": "npm run generate-bindings && vite build --outDir ../static",
+    "build-light": "vite build",
     "generate-bindings": "cargo test export_bindings --package common",
-    "copy-static": "cpx \"web/**/*.{html,json,css,svg,png,js,wasm}\" dist/"
+    "preview": "vite preview"
   },
+  "type": "module",
   "license": "GPL-3.0-or-later",
   "private": "true",
   "devDependencies": {
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.2",
+    "autoprefixer": "^10.5.0",
     "cpx": "1.2.1",
     "npm-watch": "0.13.0",
-    "typescript": "5.9.3"
+    "postcss": "^8.5.15",
+    "tailwindcss": "^3.4.19",
+    "typescript": "5.9.3",
+    "vite": "^8.0.16"
+  },
+  "dependencies": {
+    "@heroui/react": "^2.8.10",
+    "@tanstack/react-query": "^5.101.0",
+    "framer-motion": "^12.40.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
   }
 }
